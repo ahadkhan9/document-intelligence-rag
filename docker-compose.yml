@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  # FastAPI Application
+  api:
+    build: .
+    container_name: rag-system-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./src:/app/src
+      - ./data:/app/data
+    command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - rag-network
+    depends_on:
+      - redis
+
+  # Redis (for caching)
+  redis:
+    image: redis:7-alpine
+    container_name: rag-cache
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - rag-network
+
+  # Optional: Jupyter for experimentation
+  jupyter:
+    build: .
+    container_name: rag-jupyter
+    ports:
+      - "8888:8888"
+    env_file:
+      - .env
+    volumes:
+      - ./notebooks:/app/notebooks
+      - ./data:/app/data
+      - ./src:/app/src
+    command: jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --allow-root --NotebookApp.token='' --NotebookApp.password=''
+    networks:
+      - rag-network
+
+volumes:
+  redis_data:
+
+networks:
+  rag-network:
+    driver: bridge
